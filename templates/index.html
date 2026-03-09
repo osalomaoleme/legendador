@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legendador — Legendas Dinâmicas para Vídeos</title>
+    <meta name="description"
+        content="Ferramenta gratuita para adicionar legendas dinâmicas estilo TikTok e Instagram aos seus vídeos.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <span class="logo-icon">🎬</span>
+                <h1>Legendador</h1>
+            </div>
+            <p class="subtitle">Legendas dinâmicas estilo TikTok & Instagram</p>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Upload Section -->
+            <section id="upload-section" class="card upload-card">
+                <div id="drop-zone" class="drop-zone">
+                    <div class="drop-zone-content">
+                        <div class="upload-icon">
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                        </div>
+                        <h2>Arraste seu vídeo aqui</h2>
+                        <p>ou clique para selecionar</p>
+                        <p class="file-types">MP4, MOV, AVI, MKV, WEBM</p>
+                    </div>
+                    <input type="file" id="file-input" accept=".mp4,.mov,.avi,.mkv,.webm" hidden>
+                </div>
+
+                <!-- File Info (shown after selecting) -->
+                <div id="file-info" class="file-info hidden">
+                    <div class="file-preview">
+                        <video id="video-preview" muted></video>
+                    </div>
+                    <div class="file-details">
+                        <span id="file-name" class="file-name"></span>
+                        <span id="file-size" class="file-size"></span>
+                        <button id="remove-file" class="btn-icon" title="Remover arquivo">✕</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Options Section -->
+            <section id="options-section" class="card options-card hidden">
+                <h2 class="section-title">⚡ Personalização</h2>
+
+                <div class="options-grid">
+                    <!-- Highlight Color -->
+                    <div class="option-group">
+                        <label>Cor do Destaque</label>
+                        <div class="color-options">
+                            <button class="color-btn active" data-color="#22D3EE" style="background: #22D3EE;"
+                                title="Ciano"></button>
+                            <button class="color-btn" data-color="#8B5CF6" style="background: #8B5CF6;"
+                                title="Roxo"></button>
+                            <button class="color-btn" data-color="#1F2937"
+                                style="background: #1F2937; border: 2px solid #555;" title="Cinza Escuro"></button>
+                            <button class="color-btn" data-color="#3B82F6" style="background: #3B82F6;"
+                                title="Azul"></button>
+                            <button class="color-btn" data-color="#9B2226" style="background: #9B2226;"
+                                title="Vermelho Escuro"></button>
+                            <input type="color" id="custom-color" class="custom-color-input" value="#22D3EE"
+                                title="Cor personalizada">
+                        </div>
+                    </div>
+
+                    <!-- Text Color -->
+                    <div class="option-group">
+                        <label>Cor do Texto</label>
+                        <div class="color-options">
+                            <button class="color-btn text-color-btn active" data-color="#FFFFFF"
+                                style="background: #FFFFFF;" title="Branco"></button>
+                            <button class="color-btn text-color-btn" data-color="#E0E0E0" style="background: #E0E0E0;"
+                                title="Cinza Claro"></button>
+                            <button class="color-btn text-color-btn" data-color="#000000"
+                                style="background: #000000; border: 2px solid #555;" title="Preto"></button>
+                        </div>
+                    </div>
+
+                    <!-- Font Size -->
+                    <div class="option-group">
+                        <label>Tamanho da Fonte</label>
+                        <div class="size-options">
+                            <button class="size-btn" data-size="P">P</button>
+                            <button class="size-btn active" data-size="M">M</button>
+                            <button class="size-btn" data-size="G">G</button>
+                        </div>
+                    </div>
+
+                    <!-- Position -->
+                    <div class="option-group">
+                        <label>Posição</label>
+                        <div class="position-options">
+                            <button class="pos-btn active" data-position="center">
+                                <span class="pos-icon">⬜</span> Centro
+                            </button>
+                            <button class="pos-btn" data-position="bottom">
+                                <span class="pos-icon">⬜</span> Inferior
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Words per Group -->
+                    <div class="option-group">
+                        <label>Palavras por Grupo</label>
+                        <div class="size-options">
+                            <button class="wpg-btn" data-wpg="2">2</button>
+                            <button class="wpg-btn active" data-wpg="3">3</button>
+                            <button class="wpg-btn" data-wpg="4">4</button>
+                            <button class="wpg-btn" data-wpg="5">5</button>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="start-btn" class="btn-primary">
+                    <span class="btn-icon-left">🚀</span>
+                    Gerar Legendas
+                </button>
+            </section>
+
+            <!-- Progress Section -->
+            <section id="progress-section" class="card progress-card hidden">
+                <h2 class="section-title">⏳ Processando</h2>
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <div class="progress-info">
+                        <span id="progress-percent">0%</span>
+                        <span id="progress-message">Iniciando...</span>
+                    </div>
+                </div>
+                <div class="processing-animation">
+                    <div class="pulse-dot"></div>
+                    <div class="pulse-dot"></div>
+                    <div class="pulse-dot"></div>
+                </div>
+            </section>
+
+            <!-- Result Section -->
+            <section id="result-section" class="card result-card hidden">
+                <div class="success-icon">✅</div>
+                <h2>Legendas adicionadas com sucesso!</h2>
+                <p id="result-info" class="result-info"></p>
+                <div class="result-actions">
+                    <button id="download-btn" class="btn-primary">
+                        <span class="btn-icon-left">📥</span>
+                        Baixar Vídeo
+                    </button>
+                    <button id="new-video-btn" class="btn-secondary">
+                        Novo Vídeo
+                    </button>
+                </div>
+            </section>
+
+            <!-- Error Section -->
+            <section id="error-section" class="card error-card hidden">
+                <div class="error-icon">❌</div>
+                <h2>Erro no processamento</h2>
+                <p id="error-message" class="error-message"></p>
+                <button id="retry-btn" class="btn-secondary">
+                    Tentar Novamente
+                </button>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Legendador v1.0 — Feito com usando Whisper + FFmpeg</p>
+        </footer>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+
+</html>
