@@ -4,7 +4,9 @@
    ============================================= */
 
 /* --- Reset & Base --- */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -18,30 +20,30 @@
     --bg-glass: rgba(255, 255, 255, 0.03);
     --border-color: rgba(255, 255, 255, 0.06);
     --border-glow: rgba(139, 92, 246, 0.3);
-    
+
     --text-primary: #f0f0f5;
     --text-secondary: #8888a0;
     --text-muted: #555570;
-    
+
     --accent-primary: #8b5cf6;
     --accent-secondary: #a78bfa;
     --accent-gradient: linear-gradient(135deg, #8b5cf6 0%, #6366f1 50%, #3b82f6 100%);
     --accent-glow: rgba(139, 92, 246, 0.4);
-    
+
     --success: #10b981;
     --error: #ef4444;
     --warning: #f59e0b;
-    
+
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
     --radius-xl: 24px;
-    
-    --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
-    --shadow-md: 0 4px 20px rgba(0,0,0,0.4);
-    --shadow-lg: 0 8px 40px rgba(0,0,0,0.5);
+
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+    --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.5);
     --shadow-glow: 0 0 30px var(--accent-glow);
-    
+
     --font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     --transition-fast: 150ms ease;
     --transition-normal: 250ms ease;
@@ -60,7 +62,7 @@ body {
     color: var(--text-primary);
     min-height: 100vh;
     overflow-x: hidden;
-    background-image: 
+    background-image:
         radial-gradient(ellipse at 20% 0%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
         radial-gradient(ellipse at 80% 100%, rgba(59, 130, 246, 0.06) 0%, transparent 50%);
 }
@@ -399,7 +401,7 @@ body {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, transparent 50%);
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, transparent 50%);
     opacity: 0;
     transition: opacity var(--transition-fast);
 }
@@ -475,7 +477,7 @@ body {
     top: 0;
     bottom: 0;
     width: 40px;
-    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3));
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3));
     animation: shimmer 1.5s infinite;
 }
 
@@ -513,8 +515,13 @@ body {
     animation: pulse 1.4s ease-in-out infinite;
 }
 
-.pulse-dot:nth-child(2) { animation-delay: 0.2s; }
-.pulse-dot:nth-child(3) { animation-delay: 0.4s; }
+.pulse-dot:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.pulse-dot:nth-child(3) {
+    animation-delay: 0.4s;
+}
 
 /* --- Result --- */
 .result-card {
@@ -581,29 +588,65 @@ body {
 
 /* --- Animations --- */
 @keyframes fadeInDown {
-    from { opacity: 0; transform: translateY(-20px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(20px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 @keyframes pulse {
-    0%, 100% { opacity: 0.3; transform: scale(0.8); }
-    50% { opacity: 1; transform: scale(1.2); }
+
+    0%,
+    100% {
+        opacity: 0.3;
+        transform: scale(0.8);
+    }
+
+    50% {
+        opacity: 1;
+        transform: scale(1.2);
+    }
 }
 
 @keyframes shimmer {
-    0% { transform: translateX(-100%); }
-    100% { transform: translateX(200%); }
+    0% {
+        transform: translateX(-100%);
+    }
+
+    100% {
+        transform: translateX(200%);
+    }
 }
 
 @keyframes bounceIn {
-    0% { transform: scale(0); }
-    50% { transform: scale(1.2); }
-    100% { transform: scale(1); }
+    0% {
+        transform: scale(0);
+    }
+
+    50% {
+        transform: scale(1.2);
+    }
+
+    100% {
+        transform: scale(1);
+    }
 }
 
 /* --- Responsive --- */
@@ -611,25 +654,177 @@ body {
     .app-container {
         padding: 1.25rem 1rem;
     }
-    
+
     .card {
         padding: 1.25rem;
     }
-    
+
     .logo h1 {
         font-size: 1.8rem;
     }
-    
+
     .drop-zone {
         padding: 2rem 1.5rem;
     }
-    
+
     .result-actions {
         flex-direction: column;
     }
-    
+
     .result-actions .btn-primary,
     .result-actions .btn-secondary {
         width: 100%;
     }
+}
+
+/* --- Review Section --- */
+.review-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.review-video {
+    width: 100%;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: #000;
+    aspect-ratio: 16/9;
+}
+
+.review-video video {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.review-text-editor {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+}
+
+.review-text-editor h3 {
+    font-size: 1.05rem;
+    margin-bottom: 0.25rem;
+    color: var(--text-primary);
+}
+
+.help-text {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+}
+
+.words-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    max-height: 200px;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+}
+
+/* Scrollbar custom for words container */
+.words-container::-webkit-scrollbar {
+    width: 6px;
+}
+
+.words-container::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+    border-radius: 4px;
+}
+
+.words-container::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+.words-container::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+}
+
+.word-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.word-box:hover {
+    border-color: var(--accent-primary);
+    background: rgba(139, 92, 246, 0.1);
+}
+
+.word-box.editing {
+    padding: 0;
+    border-color: var(--accent-primary);
+    background: var(--bg-primary);
+}
+
+.word-input {
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-family: var(--font-family);
+    font-size: 0.9rem;
+    padding: 0.25rem 0.5rem;
+    width: 100%;
+    outline: none;
+    text-align: center;
+}
+
+/* --- Trimming Tools --- */
+.divider {
+    border: 0;
+    height: 1px;
+    background: var(--border-color);
+    margin: 1.5rem 0;
+}
+
+.trim-section h3 {
+    font-size: 1.05rem;
+    margin-bottom: 1rem;
+    color: var(--text-primary);
+}
+
+.trim-controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.time-input {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.time-input label {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+.time-input input {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    padding: 0.6rem;
+    font-family: monospace;
+    font-size: 0.95rem;
+    width: 100px;
+    text-align: center;
+    transition: border-color var(--transition-fast);
+}
+
+.time-input input:focus {
+    outline: none;
+    border-color: var(--accent-primary);
 }

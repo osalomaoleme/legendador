@@ -155,15 +155,53 @@
                 </div>
             </section>
 
-            <!-- Result Section -->
-            <section id="result-section" class="card result-card hidden">
-                <div class="success-icon">✅</div>
-                <h2>Legendas adicionadas com sucesso!</h2>
-                <p id="result-info" class="result-info"></p>
+            <!-- Review Section -->
+            <section id="review-section" class="card review-card hidden">
+                <h2 class="section-title">🔍 Revisão e Edição</h2>
+                <div class="review-container">
+                    <!-- Video Player -->
+                    <div class="review-video">
+                        <video id="review-player" controls preload="auto"></video>
+                    </div>
+
+                    <!-- Text Editor -->
+                    <div class="review-text-editor">
+                        <h3>Texto Transcrito</h3>
+                        <p class="help-text">Clique numa palavra para corrigir.</p>
+                        <div id="words-container" class="words-container">
+                            <!-- Dynamic words go here -->
+                        </div>
+                        <button id="save-text-btn" class="btn-primary" style="margin-top: 15px; width: 100%;">
+                            💾 Salvar Correções
+                        </button>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <!-- Trimming Tools -->
+                <div class="trim-section">
+                    <h3>✂️ Recortar Vídeo (Opcional)</h3>
+                    <div class="trim-controls">
+                        <div class="time-input">
+                            <label>Início (MM:SS)</label>
+                            <input type="text" id="trim-start" placeholder="00:00">
+                        </div>
+                        <div class="time-input">
+                            <label>Fim (MM:SS)</label>
+                            <input type="text" id="trim-end" placeholder="01:30">
+                        </div>
+                        <button id="trim-btn" class="btn-secondary">Recortar</button>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <!-- Final Actions -->
                 <div class="result-actions">
                     <button id="download-btn" class="btn-primary">
                         <span class="btn-icon-left">📥</span>
-                        Baixar Vídeo
+                        Baixar Vídeo Final
                     </button>
                     <button id="new-video-btn" class="btn-secondary">
                         Novo Vídeo

@@ -17,18 +17,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const optionsSection = document.getElementById('options-section');
     const progressSection = document.getElementById('progress-section');
     const resultSection = document.getElementById('result-section');
+    const reviewSection = document.getElementById('review-section');
     const errorSection = document.getElementById('error-section');
 
     const startBtn = document.getElementById('start-btn');
     const downloadBtn = document.getElementById('download-btn');
     const newVideoBtn = document.getElementById('new-video-btn');
     const retryBtn = document.getElementById('retry-btn');
+    const saveTextBtn = document.getElementById('save-text-btn');
+    const trimBtn = document.getElementById('trim-btn');
 
     const progressFill = document.getElementById('progress-fill');
     const progressPercent = document.getElementById('progress-percent');
     const progressMessage = document.getElementById('progress-message');
-    const resultInfo = document.getElementById('result-info');
     const errorMessage = document.getElementById('error-message');
+
+    const reviewPlayer = document.getElementById('review-player');
+    const wordsContainer = document.getElementById('words-container');
+    const trimStart = document.getElementById('trim-start');
+    const trimEnd = document.getElementById('trim-end');
 
     // === State ===
     let selectedFile = null;
@@ -206,9 +213,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 updateProgress(data);
 
-                if (data.status === 'done') {
+                if (data.status === 'review') {
                     clearInterval(pollingInterval);
-                    showResult(data);
+                    showReview(data);
+                } else if (data.status === 'done') {
+                    clearInterval(pollingInterval);
+                    showReview(data);
                 } else if (data.status === 'error') {
                     clearInterval(pollingInterval);
                     showError(data.message);
@@ -226,10 +236,140 @@ document.addEventListener('DOMContentLoaded', () => {
         progressMessage.textContent = data.message || 'Processando...';
     }
 
-    function showResult(data) {
-        resultInfo.textContent = `${data.word_count || 0} palavras legendadas`;
-        showSection('result');
+    async function showReview(data) {
+        showSection('review');
+
+        // Load video
+        reviewPlayer.src = `/stream/${currentJobId}?t=${new Date().getTime()}`;
+
+        // Fetch and render words
+        try {
+            const res = await fetch(`/words/${currentJobId}`);
+            const wordData = await res.json();
+            if (wordData.words) {
+                renderWords(wordData.words);
+            }
+        } catch (err) {
+            console.error('Error fetching words:', err);
+        }
     }
+
+    let currentWords = [];
+
+    function renderWords(words) {
+        currentWords = words;
+        wordsContainer.innerHTML = '';
+
+        words.forEach((w, index) => {
+            if (!w.word) return;
+
+            const box = document.createElement('div');
+            box.className = 'word-box';
+            box.textContent = w.word;
+            box.title = `${w.start.toFixed(2)}s - ${w.end.toFixed(2)}s`;
+
+            // Play video at this word
+            box.addEventListener('click', (e) => {
+                if (box.classList.contains('editing')) return;
+
+                reviewPlayer.currentTime = w.start;
+                reviewPlayer.play();
+                setTimeout(() => reviewPlayer.pause(), (w.end - w.start) * 1000 + 200);
+            });
+
+            // Double click to edit
+            box.addEventListener('dblclick', () => {
+                if (box.classList.contains('editing')) return;
+                box.classList.add('editing');
+
+                const input = document.createElement('input');
+                input.className = 'word-input';
+                input.value = w.word;
+
+                box.textContent = '';
+                box.appendChild(input);
+                input.focus();
+
+                const saveWord = () => {
+                    const newVal = input.value.trim();
+                    currentWords[index].word = newVal;
+                    box.classList.remove('editing');
+                    box.textContent = newVal || '[removido]';
+                };
+
+                input.addEventListener('blur', saveWord);
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') saveWord();
+                });
+            });
+
+            wordsContainer.appendChild(box);
+        });
+    }
+
+    // Save Text Corrections
+    saveTextBtn.addEventListener('click', async () => {
+        saveTextBtn.disabled = true;
+        saveTextBtn.textContent = '⏳ Salvando...';
+
+        try {
+            const res = await fetch(`/regenerate/${currentJobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ words: currentWords })
+            });
+
+            if (res.ok) {
+                showSection('progress');
+                saveTextBtn.disabled = false;
+                saveTextBtn.textContent = '💾 Salvar Correções';
+                startPolling();
+            } else {
+                alert('Erro ao salvar.');
+                saveTextBtn.disabled = false;
+                saveTextBtn.textContent = '💾 Salvar Correções';
+            }
+        } catch (err) {
+            alert('Erro de conexão.');
+            saveTextBtn.disabled = false;
+        }
+    });
+
+    // Trim Video
+    trimBtn.addEventListener('click', async () => {
+        const start = trimStart.value.trim();
+        const end = trimEnd.value.trim();
+
+        if (!start || !end) {
+            alert('Preencha os tempos de início e fim. Ex: 00:10 e 01:25');
+            return;
+        }
+
+        trimBtn.disabled = true;
+        trimBtn.textContent = '⏳ Cortando...';
+
+        try {
+            const res = await fetch(`/trim/${currentJobId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ start, end })
+            });
+
+            if (res.ok) {
+                showSection('progress');
+                trimBtn.disabled = false;
+                trimBtn.textContent = 'Recortar';
+                startPolling();
+            } else {
+                alert('Erro ao cortar vídeo.');
+                trimBtn.disabled = false;
+                trimBtn.textContent = 'Recortar';
+            }
+        } catch (err) {
+            alert('Erro de conexão.');
+            trimBtn.disabled = false;
+        }
+    });
 
     // === Download ===
     downloadBtn.addEventListener('click', () => {
@@ -252,7 +392,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadSection.classList.add('hidden');
         optionsSection.classList.add('hidden');
         progressSection.classList.add('hidden');
-        resultSection.classList.add('hidden');
+        reviewSection.classList.add('hidden');
         errorSection.classList.add('hidden');
 
         switch (section) {
@@ -262,8 +402,8 @@ document.addEventListener('DOMContentLoaded', () => {
             case 'progress':
                 progressSection.classList.remove('hidden');
                 break;
-            case 'result':
-                resultSection.classList.remove('hidden');
+            case 'review':
+                reviewSection.classList.remove('hidden');
                 break;
             case 'error':
                 errorSection.classList.remove('hidden');

@@ -69,8 +69,50 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def generate_video_from_words(job_id, video_path, words, options):
+    """Helper para gerar ASS e queimar no vídeo."""
+    jobs[job_id]["progress"] = 50
+    jobs[job_id]["status"] = "generating"
+    jobs[job_id]["message"] = "Gerando legendas dinâmicas..."
+    
+    video_info = get_video_info(video_path)
+    ass_path = os.path.join(UPLOAD_FOLDER, f"{job_id}.ass")
+    
+    generate_ass(
+        words=words,
+        output_path=ass_path,
+        highlight_color=options.get("highlight_color", "#22D3EE"),
+        text_color=options.get("text_color", "#FFFFFF"),
+        font_size=options.get("font_size", "M"),
+        position=options.get("position", "center"),
+        video_width=video_info["width"],
+        video_height=video_info["height"],
+        words_per_group=int(options.get("words_per_group", 3))
+    )
+    
+    jobs[job_id]["progress"] = 60
+    jobs[job_id]["status"] = "burning"
+    jobs[job_id]["message"] = "Renderizando legendas no vídeo..."
+    
+    original_name = os.path.splitext(os.path.basename(video_path))[0]
+    output_filename = f"{original_name}_legendado_{job_id}.mp4"
+    output_path = os.path.join(OUTPUT_FOLDER, output_filename)
+    
+    def on_progress(pct):
+        jobs[job_id]["progress"] = 60 + int(pct * 0.4)
+    
+    burn_subtitles(video_path, ass_path, output_path, progress_callback=on_progress)
+    
+    jobs[job_id]["output_file"] = output_filename
+    
+    try:
+        os.remove(ass_path)
+    except OSError:
+        pass
+
+
 def process_video(job_id, video_path, options):
-    """Processa o vídeo em background thread."""
+    """Processa o vídeo inicial em background thread."""
     try:
         jobs[job_id]["status"] = "transcribing"
         jobs[job_id]["progress"] = 10
@@ -83,53 +125,16 @@ def process_video(job_id, video_path, options):
             jobs[job_id]["status"] = "error"
             jobs[job_id]["message"] = "Nenhuma fala detectada no vídeo."
             return
+            
+        jobs[job_id]["words"] = words
         
-        jobs[job_id]["progress"] = 50
-        jobs[job_id]["status"] = "generating"
-        jobs[job_id]["message"] = "Gerando legendas dinâmicas..."
+        # 2. Gerar vídeo
+        generate_video_from_words(job_id, video_path, words, options)
         
-        # 2. Obter info do vídeo
-        video_info = get_video_info(video_path)
-        
-        # 3. Gerar legendas ASS
-        ass_path = os.path.join(UPLOAD_FOLDER, f"{job_id}.ass")
-        generate_ass(
-            words=words,
-            output_path=ass_path,
-            highlight_color=options.get("highlight_color", "#FFFF00"),
-            text_color=options.get("text_color", "#FFFFFF"),
-            font_size=options.get("font_size", "M"),
-            position=options.get("position", "center"),
-            video_width=video_info["width"],
-            video_height=video_info["height"],
-            words_per_group=int(options.get("words_per_group", 3))
-        )
-        
-        jobs[job_id]["progress"] = 60
-        jobs[job_id]["status"] = "burning"
-        jobs[job_id]["message"] = "Renderizando legendas no vídeo..."
-        
-        # 4. Queimar legendas no vídeo
-        original_name = os.path.splitext(os.path.basename(video_path))[0]
-        output_filename = f"{original_name}_legendado.mp4"
-        output_path = os.path.join(OUTPUT_FOLDER, output_filename)
-        
-        def on_progress(pct):
-            jobs[job_id]["progress"] = 60 + int(pct * 0.4)  # 60-100%
-        
-        burn_subtitles(video_path, ass_path, output_path, progress_callback=on_progress)
-        
-        jobs[job_id]["status"] = "done"
+        jobs[job_id]["status"] = "review"
         jobs[job_id]["progress"] = 100
-        jobs[job_id]["message"] = "Vídeo processado com sucesso!"
-        jobs[job_id]["output_file"] = output_filename
+        jobs[job_id]["message"] = "Pronto para revisão!"
         jobs[job_id]["word_count"] = len(words)
-        
-        # Limpar arquivo temporário ASS
-        try:
-            os.remove(ass_path)
-        except OSError:
-            pass
         
     except Exception as e:
         jobs[job_id]["status"] = "error"
@@ -177,6 +182,9 @@ def upload():
         "progress": 0,
         "message": "Iniciando processamento...",
         "output_file": None,
+        "words": [],
+        "video_path": saved_path,
+        "options": options,
         "word_count": 0
     }
     
@@ -201,7 +209,7 @@ def download(job_id):
         return jsonify({"error": "Job não encontrado"}), 404
     
     job = jobs[job_id]
-    if job["status"] != "done" or not job["output_file"]:
+    if job["status"] not in ["review", "done"] or not job["output_file"]:
         return jsonify({"error": "Vídeo ainda não está pronto"}), 400
     
     output_path = os.path.join(OUTPUT_FOLDER, job["output_file"])
@@ -209,6 +217,139 @@ def download(job_id):
         return jsonify({"error": "Arquivo não encontrado"}), 404
     
     return send_file(output_path, as_attachment=True, download_name=job["output_file"])
+
+
+@app.route("/stream/<job_id>")
+def stream_video(job_id):
+    """Stream do vídeo para o player do navegador (aceita Range requests)."""
+    if job_id not in jobs:
+        return jsonify({"error": "Job não encontrado"}), 404
+        
+    job = jobs[job_id]
+    if not job.get("output_file"):
+        return jsonify({"error": "Vídeo não disponível"}), 404
+        
+    output_path = os.path.join(OUTPUT_FOLDER, job["output_file"])
+    if not os.path.exists(output_path):
+        return jsonify({"error": "Arquivo não encontrado"}), 404
+        
+    return send_file(output_path, mimetype="video/mp4")
+
+
+@app.route("/words/<job_id>")
+def get_words(job_id):
+    """Retorna as palavras transcritas para edição."""
+    if job_id not in jobs:
+        return jsonify({"error": "Job não encontrado"}), 404
+    return jsonify({"words": jobs[job_id].get("words", [])})
+
+
+def regenerate_video_thread(job_id, words):
+    """Regenera o vídeo em background com as palavras corrigidas."""
+    try:
+        job = jobs[job_id]
+        job["words"] = words
+        job["word_count"] = len(words)
+        
+        generate_video_from_words(job_id, job["video_path"], words, job["options"])
+        
+        job["status"] = "review"
+        job["progress"] = 100
+        job["message"] = "Vídeo atualizado com sucesso!"
+    except Exception as e:
+        jobs[job_id]["status"] = "error"
+        jobs[job_id]["message"] = f"Erro ao regenerar: {str(e)}"
+        print(f"[App] Erro na regeneração do job {job_id}: {e}")
+
+
+@app.route("/regenerate/<job_id>", methods=["POST"])
+def regenerate(job_id):
+    """Recebe palavras corrigidas e inicia regeneração do vídeo."""
+    if job_id not in jobs:
+        return jsonify({"error": "Job não encontrado"}), 404
+        
+    data = request.json
+    if not data or "words" not in data:
+        return jsonify({"error": "Dados inválidos"}), 400
+        
+    jobs[job_id]["status"] = "queued_regen"
+    jobs[job_id]["progress"] = 0
+    jobs[job_id]["message"] = "Preparando recriação das legendas..."
+    
+    thread = threading.Thread(target=regenerate_video_thread, args=(job_id, data["words"]))
+    thread.daemon = True
+    thread.start()
+    
+    return jsonify({"status": "ok"})
+
+
+def trim_video_thread(job_id, start_time, end_time):
+    """Corta o vídeo processado em background."""
+    try:
+        import subprocess
+        
+        job = jobs[job_id]
+        job["status"] = "trimming"
+        job["progress"] = 50
+        job["message"] = "Recortando vídeo..."
+        
+        current_output = os.path.join(OUTPUT_FOLDER, job["output_file"])
+        trimmed_filename = f"trimmed_{job_id}.mp4"
+        trimmed_output = os.path.join(OUTPUT_FOLDER, trimmed_filename)
+        
+        # Calcular duração do corte
+        def parse_time(t_str):
+            parts = t_str.split(":")
+            if len(parts) == 3:
+                return int(parts[0])*3600 + int(parts[1])*60 + float(parts[2])
+            return int(parts[0])*60 + float(parts[1])
+            
+        start_sec = parse_time(start_time)
+        end_sec = parse_time(end_time)
+        duration = end_sec - start_sec
+        
+        cmd = [
+            "ffmpeg", "-y",
+            "-i", current_output,
+            "-ss", str(start_sec),
+            "-t", str(duration),
+            "-c", "copy",
+            trimmed_output
+        ]
+        
+        subprocess.run(cmd, check=True, capture_output=True)
+        
+        # Atualizar arquivo final
+        job["output_file"] = trimmed_filename
+        job["status"] = "review"
+        job["progress"] = 100
+        job["message"] = "Vídeo recortado com sucesso!"
+        
+    except Exception as e:
+        jobs[job_id]["status"] = "error"
+        jobs[job_id]["message"] = f"Erro no recorte: {str(e)}"
+        print(f"[App] Erro no recorte do job {job_id}: {e}")
+
+
+@app.route("/trim/<job_id>", methods=["POST"])
+def trim(job_id):
+    """Inicia o recorte do vídeo gerado."""
+    if job_id not in jobs:
+        return jsonify({"error": "Job não encontrado"}), 404
+        
+    data = request.json
+    if not data or "start" not in data or "end" not in data:
+        return jsonify({"error": "Parâmetros start e end são obrigatórios"}), 400
+        
+    jobs[job_id]["status"] = "queued_trim"
+    jobs[job_id]["progress"] = 0
+    jobs[job_id]["message"] = "Preparando recorte..."
+    
+    thread = threading.Thread(target=trim_video_thread, args=(job_id, data["start"], data["end"]))
+    thread.daemon = True
+    thread.start()
+    
+    return jsonify({"status": "ok"})
 
 
 if __name__ == "__main__":
